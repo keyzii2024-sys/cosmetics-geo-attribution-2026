@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="面向化妆品品牌方的 GEO 归因逻辑与 ROI 展示页面，以单文件静态网页形式呈现决策链路、归因框架、示意数据与增长方法。">
+  <meta name="color-scheme" content="light">
+  <title>Cosmetics GEO Attribution | White-Label Brief</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #faf7f2;
+      --bg-2: #f2ebdf;
+      --bg-3: #f6f0e7;
+      --surface: rgba(255, 255, 255, 0.72);
+      --surface-strong: #fffdfa;
+      --ink: #1a1a1a;
+      --ink-2: #3d3935;
+      --muted: #857c70;
+      --line: #e5ddd0;
+      --gold: #b89968;
+      --gold-deep: #8c6f3f;
+      --accent: #c84b4b;
+      --green: #5a7a5c;
+      --shadow: 0 24px 80px rgba(30, 22, 13, 0.08);
+      --shadow-soft: 0 16px 44px rgba(30, 22, 13, 0.05);
+      --radius: 0px;
+      --nav-height: 76px;
+      --max-width: 1180px;
+      --gutter: 32px;
+      --section-space: 110px;
+      --card-padding: 34px;
+      --hover-lift: translateY(-4px);
+      --transition: 240ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Noto Serif SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 85% 8%, rgba(184, 153, 104, 0.12), transparent 22%),
+        radial-gradient(circle at 12% 18%, rgba(232, 196, 184, 0.16), transparent 18%),
+        linear-gradient(180deg, #faf7f2 0%, #f7f2ea 100%);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    img,
+    canvas {
+      max-width: 100%;
+      display: block;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--gold-deep);
+      outline-offset: 3px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 16px;
+      top: -56px;
+      z-index: 300;
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      transition: top var(--transition);
+    }
+
+    .skip-link:focus {
+      top: 14px;
+    }
+
+    .container {
+      width: min(100%, var(--max-width));
+      margin: 0 auto;
+      padding: 0 var(--gutter);
+    }
+
+    .serif {
+      font-family: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+    }
+
+    .cn-serif {
+      font-family: "Noto Serif SC", "Cormorant Garamond", Georgia, serif;
+    }
+
+    .section {
+      position: relative;
+      padding: var(--section-space) 0;
+      scroll-margin-top: calc(var(--nav-height) + 24px);
+    }
+
+    .section.bg-cream {
+      background:
+        linear-gradient(180deg, rgba(242, 235, 223, 0.88) 0%, rgba(247, 241, 232, 0.95) 100%);
+      border-top: 1px solid rgba(229, 221, 208, 0.8);
+      border-bottom: 1px solid rgba(229, 221, 208, 0.8);
+    }
+
+    .section-label,
+    .eyebrow {
+      margin: 0 0 18px;
+      font-size: 12px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(34px, 4vw, 50px);
+      line-height: 1.05;
+      font-weight: 500;
+      letter-spacing: 0;
+      max-width: 780px;
+    }
+
+    .section-intro {
+      max-width: 720px;
+      margin: 18px 0 58px;
+      color: var(--ink-2);
+      font-size: 17px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(184, 153, 104, 0.4);
+      background: rgba(255, 253, 250, 0.64);
+      color: var(--gold-deep);
+      padding: 8px 12px;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .grid {
+      display: grid;
+      gap: 24px;
+    }
+
+    .card,
+    .table-wrap,
+    .chart-card,
+    .case-shell,
+    .formula-box,
+    .model-shell {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-strong);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .card {
+      padding: var(--card-padding);
+      transition:
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+    }
+
+    .card:hover,
+    .card:focus-within,
+    .platform-card:hover,
+    .platform-card:focus-within,
+    .layer-card:hover,
+    .layer-card:focus-within,
+    .case-card:hover,
+    .case-card:focus-within {
+      border-color: var(--gold);
+      transform: var(--hover-lift);
+      box-shadow: var(--shadow);
+    }
+
+    .fade-in {
+      opacity: 0;
+      transform: translateY(30px);
+      transition:
+        opacity 0.8s ease,
+        transform 0.8s ease;
+    }
+
+    .fade-in.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .site-nav {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 200;
+      height: var(--nav-height);
+      background: rgba(250, 247, 242, 0.82);
+      border-bottom: 1px solid rgba(229, 221, 208, 0.8);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      height: 100%;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-mark {
+      color: var(--gold);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+
+    .nav-links a {
+      position: relative;
+      padding: 8px 0;
+      transition: color var(--transition);
+    }
+
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 1px;
+      background: var(--gold);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--transition);
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="true"] {
+      color: var(--gold-deep);
+    }
+
+    .nav-links a:hover::after,
+    .nav-links a[aria-current="true"]::after {
+      transform: scaleX(1);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: calc(var(--nav-height) + 92px) 0 110px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      filter: blur(2px);
+    }
+
+    .hero::before {
+      top: 42px;
+      right: -140px;
+      background: radial-gradient(circle, rgba(184, 153, 104, 0.18), transparent 70%);
+    }
+
+    .hero::after {
+      left: -180px;
+      bottom: -110px;
+      background: radial-gradient(circle, rgba(232, 196, 184, 0.2), transparent 72%);
+    }
+
+    .hero-grid {
+      display: grid;
+      gap: 36px;
+      align-items: end;
+    }
+
+    .hero-head {
+      max-width: 940px;
+    }
+
+    .hero-title {
+      margin: 0 0 30px;
+      font-size: clamp(42px, 7vw, 72px);
+      line-height: 1.03;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+
+    .hero-title em {
+      color: var(--gold-deep);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .hero-lead {
+      max-width: 700px;
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 19px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 34px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 20px;
+      border: 1px solid transparent;
+      background: var(--ink);
+      color: #f9f5ee;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      transition:
+        transform var(--transition),
+        border-color var(--transition),
+        background var(--transition),
+        color var(--transition);
+    }
+
+    .button:hover,
+    .button:focus-visible {
+      transform: var(--hover-lift);
+    }
+
+    .button.primary {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .button.secondary {
+      border-color: var(--line);
+      background: transparent;
+      color: var(--ink);
+    }
+
+    .button.secondary:hover,
+    .button.secondary:focus-visible {
+      border-color: var(--gold);
+      color: var(--gold-deep);
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 28px;
+      padding-top: 34px;
+      border-top: 1px solid rgba(229, 221, 208, 0.9);
+      max-width: 980px;
+    }
+
+    .hero-stat {
+      min-width: 0;
+    }
+
+    .hero-stat-value {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--gold-deep);
+      font-size: clamp(34px, 4.5vw, 50px);
+      line-height: 1;
+      font-weight: 500;
+    }
+
+    .hero-stat-label {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-disclaimer {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pain-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .pain-number,
+    .layer-mark {
+      display: block;
+      margin-bottom: 18px;
+      color: var(--gold);
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .pain-title,
+    .track-title,
+    .layer-title,
+    .case-title,
+    .platform-name {
+      margin: 0 0 12px;
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 500;
+    }
+
+    .pain-text,
+    .track-text,
+    .layer-text,
+    .case-desc,
+    .platform-desc,
+    .chart-summary,
+    .cta-copy {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 15px;
+    }
+
+    .pain-foot {
+      margin-top: 18px;
+      color: var(--gold-deep);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .model-shell {
+      padding: 56px;
+      background:
+        linear-gradient(180deg, rgba(255, 253, 250, 0.95) 0%, rgba(244, 237, 226, 0.88) 100%);
+    }
+
+    .journey-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .journey-stage {
+      position: relative;
+      min-height: 220px;
+      padding: 28px 22px 24px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .journey-stage:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      top: 50%;
+      right: -14px;
+      transform: translateY(-50%);
+      color: var(--gold-deep);
+      font-size: 26px;
+      z-index: 2;
+    }
+
+    .journey-stage-label {
+      margin: 0 0 12px;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+    }
+
+    .journey-stage-title {
+      margin: 0 0 12px;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 600;
+    }
+
+    .journey-stage-text {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 14px;
+    }
+
+    .journey-signal {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dual-track {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+      margin-bottom: 26px;
+    }
+
+    .track-card {
+      position: relative;
+      padding: 34px;
+      border: 1px solid var(--line);
+      background: var(--surface-strong);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .track-card.short {
+      border-top: 3px solid var(--green);
+    }
+
+    .track-card.long {
+      border-top: 3px solid var(--gold);
+    }
+
+    .track-tag {
+      margin-bottom: 12px;
+      color: var(--gold-deep);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .track-share {
+      display: block;
+      margin-bottom: 16px;
+      color: var(--gold-deep);
+      font-size: 38px;
+      line-height: 1;
+      font-weight: 500;
+    }
+
+    .track-list {
+      margin: 18px 0 0;
+      padding-left: 18px;
+      color: var(--ink-2);
+      font-size: 14px;
+    }
+
+    .track-list li + li {
+      margin-top: 8px;
+    }
+
+    .track-disclaimer {
+      margin: 20px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .layers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .layer-card {
+      padding: 30px 24px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.9);
+      transition:
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+    }
+
+    .layer-mark {
+      font-size: 42px;
+      opacity: 0.66;
+    }
+
+    .layer-tech {
+      display: inline-flex;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--gold-deep);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .data-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .chart-stack {
+      display: grid;
+      gap: 24px;
+    }
+
+    .chart-card {
+      padding: 34px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 20px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 500;
+    }
+
+    .chart-subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chart-frame {
+      position: relative;
+      height: 320px;
+      margin-bottom: 18px;
+    }
+
+    .chart-summary {
+      margin-bottom: 14px;
+    }
+
+    .chart-summary strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .chart-fallback {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chart-data-toggle {
+      margin-top: 14px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+
+    .chart-data-toggle summary {
+      cursor: pointer;
+      color: var(--gold-deep);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      list-style: none;
+    }
+
+    .chart-data-toggle summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .chart-data-toggle summary::after {
+      content: " +";
+      color: var(--gold-deep);
+    }
+
+    .chart-data-toggle[open] summary::after {
+      content: " -";
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    caption {
+      padding-bottom: 10px;
+      text-align: left;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    th,
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    thead th {
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+      background: rgba(242, 235, 223, 0.62);
+    }
+
+    tbody tr:hover {
+      background: rgba(250, 246, 238, 0.88);
+    }
+
+    .dp-grid {
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .dp-card {
+      padding: 26px 24px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: var(--shadow-soft);
+      transition:
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+    }
+
+    .dp-card:hover,
+    .dp-card:focus-within {
+      border-color: var(--gold);
+      transform: var(--hover-lift);
+      box-shadow: var(--shadow);
+    }
+
+    .dp-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .dp-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .dp-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .dp-value {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 34px;
+      line-height: 1;
+      color: var(--gold-deep);
+      font-weight: 500;
+    }
+
+    .dp-text {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 14px;
+    }
+
+    .formula-box {
+      position: relative;
+      overflow: hidden;
+      padding: 64px 56px;
+      background:
+        linear-gradient(135deg, #1a1a1a 0%, #2d2825 100%);
+      color: #fff;
+    }
+
+    .formula-box::before {
+      content: "∑";
+      position: absolute;
+      right: -36px;
+      top: -120px;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: 420px;
+      line-height: 1;
+      color: rgba(184, 153, 104, 0.05);
+      pointer-events: none;
+    }
+
+    .formula-title {
+      position: relative;
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1.1;
+      font-weight: 500;
+    }
+
+    .formula-copy {
+      position: relative;
+      max-width: 700px;
+      margin: 0 0 36px;
+      color: rgba(245, 239, 229, 0.86);
+    }
+
+    .formula-list {
+      position: relative;
+      display: grid;
+      gap: 16px;
+    }
+
+    .formula-item {
+      padding: 24px 28px;
+      border-left: 3px solid var(--gold);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .formula-item.roi {
+      border-left-color: var(--accent);
+    }
+
+    .formula-name {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(245, 239, 229, 0.68);
+    }
+
+    .formula-equation {
+      font-size: 24px;
+      line-height: 1.35;
+    }
+
+    .formula-equation .var {
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .formula-note {
+      margin-top: 24px;
+      color: rgba(245, 239, 229, 0.66);
+      font-size: 12px;
+    }
+
+    .case-shell {
+      padding: 56px;
+      background:
+        linear-gradient(180deg, rgba(245, 239, 229, 0.88) 0%, rgba(255, 251, 245, 0.96) 100%);
+    }
+
+    .case-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 30px;
+    }
+
+    .case-meta {
+      max-width: 720px;
+    }
+
+    .case-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 112px;
+      min-height: 72px;
+      padding: 10px 16px;
+      background: var(--ink);
+      color: var(--gold);
+      font-size: 38px;
+      line-height: 1;
+      font-weight: 500;
+      border: 1px solid rgba(184, 153, 104, 0.4);
+    }
+
+    .case-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .case-card {
+      padding: 28px 24px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      transition:
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+    }
+
+    .case-card.total {
+      background: var(--ink);
+      color: #f5efe5;
+      border-color: rgba(184, 153, 104, 0.3);
+    }
+
+    .case-card.total .case-desc,
+    .case-card.total .case-source {
+      color: rgba(245, 239, 229, 0.72);
+    }
+
+    .case-source {
+      margin-bottom: 12px;
+      color: var(--gold-deep);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .case-amount {
+      display: block;
+      margin-bottom: 12px;
+      font-size: 34px;
+      line-height: 1;
+      color: var(--gold-deep);
+      font-weight: 500;
+    }
+
+    .case-card.total .case-amount {
+      color: var(--gold);
+    }
+
+    .platform-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .platform-card {
+      padding: 28px 24px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.9);
+      transition:
+        border-color var(--transition),
+        transform var(--transition),
+        box-shadow var(--transition);
+    }
+
+    .platform-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+
+    .platform-stars {
+      color: var(--gold);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    .platform-tag {
+      display: inline-flex;
+      margin-bottom: 14px;
+      padding: 6px 10px;
+      background: rgba(242, 235, 223, 0.82);
+      color: var(--gold-deep);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .platform-attr {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .forecast-card {
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .forecast-card table {
+      margin-top: 0;
+    }
+
+    .forecast-card caption {
+      padding: 24px 28px 0;
+    }
+
+    .forecast-card .table-shell {
+      padding: 0 28px 28px;
+      overflow-x: auto;
+    }
+
+    .num-cell {
+      font-family: "Cormorant Garamond", "Noto Serif SC", Georgia, serif;
+      font-size: 24px;
+      color: var(--gold-deep);
+      white-space: nowrap;
+    }
+
+    .forecast-note {
+      padding: 20px 28px 28px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .cta {
+      position: relative;
+      overflow: hidden;
+      padding: 116px 0;
+      background:
+        radial-gradient(circle at center, rgba(184, 153, 104, 0.16), transparent 32%),
+        linear-gradient(180deg, #1a1a1a 0%, #3d3935 100%);
+      color: #f7f1e8;
+    }
+
+    .cta::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(120deg, transparent 0%, rgba(255, 255, 255, 0.03) 38%, transparent 76%);
+      pointer-events: none;
+    }
+
+    .cta-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 860px;
+    }
+
+    .cta-title {
+      margin: 0 0 22px;
+      font-size: clamp(36px, 5vw, 58px);
+      line-height: 1.05;
+      font-weight: 500;
+    }
+
+    .cta-title em {
+      color: var(--gold);
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .cta-copy {
+      max-width: 680px;
+      color: rgba(247, 241, 232, 0.8);
+      font-size: 17px;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 28px;
+    }
+
+    .cta .button.primary {
+      background: var(--gold);
+      color: var(--ink);
+    }
+
+    .cta .button.secondary {
+      border-color: rgba(245, 239, 229, 0.2);
+      color: #f7f1e8;
+    }
+
+    .cta .button.secondary:hover,
+    .cta .button.secondary:focus-visible {
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .contact-box {
+      margin-top: 28px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(245, 239, 229, 0.14);
+      color: rgba(247, 241, 232, 0.78);
+      font-size: 14px;
+    }
+
+    .footer {
+      padding: 28px 0 42px;
+      border-top: 1px solid rgba(229, 221, 208, 0.9);
+      background: var(--bg);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      transition: color var(--transition);
+    }
+
+    .footer-links a:hover {
+      color: var(--gold-deep);
+    }
+
+    .meta-note {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .no-js {
+      margin: 18px 0 0;
+      padding: 14px 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 980px) {
+      :root {
+        --section-space: 88px;
+      }
+
+      .hero-stats,
+      .pain-grid,
+      .case-grid,
+      .platform-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .journey-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .journey-stage:nth-child(2n)::after {
+        display: none;
+      }
+
+      .layers-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .data-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      :root {
+        --gutter: 20px;
+        --section-space: 70px;
+        --nav-height: 70px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .hero {
+        min-height: auto;
+        padding-top: calc(var(--nav-height) + 72px);
+        padding-bottom: 82px;
+      }
+
+      .model-shell,
+      .case-shell,
+      .formula-box {
+        padding: 36px 28px;
+      }
+
+      .pain-grid,
+      .dual-track,
+      .layers-grid,
+      .journey-grid,
+      .case-grid,
+      .platform-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .journey-stage {
+        min-height: auto;
+      }
+
+      .journey-stage:not(:last-child)::after {
+        content: "↓";
+        top: auto;
+        bottom: -18px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+      }
+
+      .journey-stage:last-child::after {
+        display: none;
+      }
+
+      .case-head {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .cta {
+        padding: 88px 0;
+      }
+
+      .footer-inner {
+        flex-direction: column;
+        align-items: start;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .hero-stats {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-stats {
+        gap: 22px;
+      }
+
+      .chart-card,
+      .card,
+      .track-card,
+      .layer-card,
+      .platform-card,
+      .case-card {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      .formula-box,
+      .case-shell,
+      .model-shell {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+
+      .chart-frame {
+        height: 280px;
+      }
+
+      .forecast-card .table-shell {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+
+      .fade-in,
+      .fade-in.visible,
+      .card:hover,
+      .platform-card:hover,
+      .layer-card:hover,
+      .case-card:hover,
+      .button:hover,
+      .button:focus-visible {
+        transform: none !important;
+      }
+    }
+
+    @media print {
+      .fade-in {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      .site-nav {
+        position: static;
+      }
+
+      .hero {
+        min-height: auto;
+        padding-top: 72px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到正文</a>
+
+  <nav class="site-nav" aria-label="页面导航">
+    <div class="container nav-inner">
+      <a href="#top" class="brand serif" aria-label="返回页首">
+        <span>Cosmetics</span>
+        <span class="brand-mark">·</span>
+        <span>GEO</span>
+      </a>
+      <div class="nav-links">
+        <a href="#decision">决策链路</a>
+        <a href="#model">归因模型</a>
+        <a href="#data">销量数据</a>
+        <a href="#case">实战案例</a>
+        <a href="#contact">联系我们</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="top">
+    <div class="container hero-grid">
+      <div class="hero-head fade-in" data-animate>
+        <p class="eyebrow" id="hero-eyebrow">COSMETICS · GEO ATTRIBUTION FRAMEWORK</p>
+        <h1 class="hero-title serif" id="hero-title">当 AI 重新定义美妆<em>消费决策</em>，每一笔成交都应当<em>可被归因</em>。</h1>
+        <p class="hero-lead" id="hero-lead">这是一份面向化妆品品牌方的白标方法说明页，用以在首次沟通中建立同一套 GEO 归因语言：问题来自哪里、模型如何成立、数据如何解释、投入又如何回到 ROI。</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#contact">预约 GEO 归因诊断</a>
+          <a class="button secondary" href="#model">查看归因模型</a>
+        </div>
+      </div>
+
+      <section class="hero-stats fade-in" data-animate aria-label="核心数据指标" id="hero-stats">
+        <article class="hero-stat">
+          <span class="hero-stat-value serif">78.2%</span>
+          <p class="hero-stat-label">美妆消费由场景化 AI 提问驱动</p>
+        </article>
+        <article class="hero-stat">
+          <span class="hero-stat-value serif">4.27×</span>
+          <p class="hero-stat-label">示意品牌 GEO 综合 ROI</p>
+        </article>
+        <article class="hero-stat">
+          <span class="hero-stat-value serif">+312%</span>
+          <p class="hero-stat-label">90 天品牌词搜索增长峰值</p>
+        </article>
+        <article class="hero-stat">
+          <span class="hero-stat-value serif">85%</span>
+          <p class="hero-stat-label">双轨四层归因可识别率</p>
+        </article>
+      </section>
+
+      <p class="hero-disclaimer fade-in" data-animate id="hero-disclaimer">模型示意，仅用于归因方法说明，不构成实际投放效果承诺。</p>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="section bg-cream" aria-labelledby="pain-title">
+      <div class="container">
+        <p class="section-label">Pain Points</p>
+        <h2 class="section-title serif" id="pain-title">当 AI 介入决策，旧式归因开始失真。</h2>
+        <p class="section-intro">品牌看见增长，却无法解释增长从哪里来。这种模糊感并不来自投放失效，而是来自决策路径被拉长、跨域、再分散到平台内外的多个信号里。</p>
+        <div class="grid pain-grid" id="pain-grid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="decision" aria-labelledby="decision-title" data-section="decision">
+      <div class="container">
+        <p class="section-label">Decision Journey</p>
+        <h2 class="section-title serif" id="decision-title">从需求触发到购后验证，归因必须覆盖完整决策链。</h2>
+        <p class="section-intro">化妆品消费并不在一次点击里完成。消费者先向 AI 提问，再去平台搜索、比对、求证与下单。每个阶段都留下不同的信号，必须被纳入同一张归因地图。</p>
+        <div class="model-shell fade-in" data-animate>
+          <div class="journey-grid" id="journey-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section bg-cream" id="model" aria-labelledby="model-title" data-section="model">
+      <div class="container">
+        <p class="section-label">Attribution Model</p>
+        <h2 class="section-title serif" id="model-title">双轨归因负责解释结果，四层矩阵负责把结果变得可落地。</h2>
+        <p class="section-intro">首版不追求“绝对唯一真相”，而是用分层方法把短链路的确定性与长链路的关联性拼成同一套品牌可读、团队可执行、后续可扩展的 GEO 归因框架。</p>
+        <div class="dual-track" id="tracks-grid"></div>
+        <div class="layers-grid" id="layers-grid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="data" aria-labelledby="data-title" data-section="data">
+      <div class="container">
+        <p class="section-label">Real Data Simulation</p>
+        <h2 class="section-title serif" id="data-title">示意数据不替代真实经营，但足够让品牌理解 ROI 是如何被解释出来的。</h2>
+        <p class="section-intro">三张图分别回答三个问题：AI 引用率和销量是否共振，投入和归因 GMV 是否同步放大，以及哪些信源最值得持续经营。每张图都同时给出摘要与明细表，确保无论是否加载图表脚本，结论都不会消失。</p>
+
+        <div class="data-layout">
+          <div class="chart-card fade-in" data-animate data-chart="growth">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title serif">AI 引用率与内容平台 GMV 共振</h3>
+                <p class="chart-subtitle">90 天示意曲线，统一以基期 100 为起点。</p>
+              </div>
+              <span class="pill">90D Indexed</span>
+            </div>
+            <div class="chart-frame">
+              <canvas id="growthChart" aria-hidden="true"></canvas>
+            </div>
+            <p class="chart-summary" id="growth-summary"><strong>摘要：</strong>AI 引用率提升后，抖音与小红书 GMV 在中后段出现更快放大，小红书尾部拉升最明显。</p>
+            <p class="chart-fallback">如图表未加载，下方数据表仍可独立说明趋势。</p>
+            <details class="chart-data-toggle">
+              <summary>查看图表数据表</summary>
+              <div id="growth-table"></div>
+            </details>
+          </div>
+
+          <aside class="dp-grid" id="dp-grid" aria-label="平台增长数据卡片"></aside>
+        </div>
+
+        <div class="chart-stack">
+          <article class="chart-card fade-in" data-animate data-chart="roi">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title serif">GEO 投入、归因 GMV 与 ROI 演化</h3>
+                <p class="chart-subtitle">用 6 个月示意周期呈现投入固定、归因回报持续上浮的过程。</p>
+              </div>
+              <span class="pill">M1-M6</span>
+            </div>
+            <div class="chart-frame">
+              <canvas id="roiChart" aria-hidden="true"></canvas>
+            </div>
+            <p class="chart-summary" id="roi-summary"><strong>摘要：</strong>固定月投入在第 3 个月跨过 4.27× ROI，后续增长主要由搜索归因和转化率提升拉动。</p>
+            <p class="chart-fallback">图表脚本不可用时，下方表格仍保留全部月度数值。</p>
+            <details class="chart-data-toggle">
+              <summary>查看图表数据表</summary>
+              <div id="roi-table"></div>
+            </details>
+          </article>
+
+          <article class="chart-card fade-in" data-animate data-chart="sources">
+            <div class="chart-head">
+              <div>
+                <h3 class="chart-title serif">四类信源贡献度占比</h3>
+                <p class="chart-subtitle">用于解释品牌应当优先经营哪些内容资产，才能在 AI 回答里持续被引用。</p>
+              </div>
+              <span class="pill">Source Mix</span>
+            </div>
+            <div class="chart-frame">
+              <canvas id="sourcesChart" aria-hidden="true"></canvas>
+            </div>
+            <p class="chart-summary" id="sources-summary"><strong>摘要：</strong>商品语料和传统电商内容合计占比 70%，是首轮 GEO 建设最先带来确定性回报的信源。</p>
+            <p class="chart-fallback">环形图不可用时，下方表格照样呈现各类信源权重。</p>
+            <details class="chart-data-toggle">
+              <summary>查看图表数据表</summary>
+              <div id="sources-table"></div>
+            </details>
+          </article>
+        </div>
+
+        <noscript>
+          <p class="no-js">当前浏览器已关闭 JavaScript。页面保留了图表摘要与数据表，但不会渲染交互图表与滚动浮现动效。</p>
+        </noscript>
+      </div>
+    </section>
+
+    <section class="section bg-cream" aria-labelledby="formula-title">
+      <div class="container">
+        <div class="formula-box fade-in" data-animate>
+          <p class="section-label">Formula</p>
+          <h2 class="formula-title serif" id="formula-title">ROI 不是一句结果汇报，而是一组可以复核的 GMV 公式。</h2>
+          <p class="formula-copy">白标首版只展示最核心的三段 GMV 计算和一条综合 ROI 公式，便于在客户沟通中解释“为什么我们会把这部分增长计入 GEO，而不是直接归给平台自然波动”。</p>
+          <div class="formula-list" id="formula-list"></div>
+          <p class="formula-note" id="formula-note">示意公式仅用于方法说明，实际项目需根据品牌销售口径、数据权限与渠道覆盖范围做二次校准。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="case" aria-labelledby="case-title" data-section="case">
+      <div class="container">
+        <p class="section-label">Case Study</p>
+        <h2 class="section-title serif" id="case-title">把一款“早 C 晚 A”精华套装拆开，品牌才真正看见 4.27× 的来源。</h2>
+        <p class="section-intro">案例仍然按示意口径表达，但会完整保留一条品牌听得懂的归因路径：哪些钱是直接回收，哪些增长来自搜索放大，哪些来自转化效率被抬高。</p>
+        <div class="case-shell fade-in" data-animate>
+          <div class="case-head">
+            <div class="case-meta">
+              <p class="pill">Illustrative Scenario</p>
+              <h3 class="case-title serif" id="case-headline" style="margin-top:18px;">早 C 晚 A 精华套装</h3>
+              <p class="case-desc" id="case-copy">以高客单功能型护肤套装为例，GEO 内容建设同时带动 AI 推荐、品牌词检索与落地页转化，在 90 天内形成可解释的 GMV 回收链。</p>
+            </div>
+            <div class="case-badge serif" id="case-badge">4.27×</div>
+          </div>
+          <div class="grid case-grid" id="case-grid"></div>
+          <p class="meta-note" id="case-note">示意案例，不对应任何单一真实客户，不构成效果承诺或历史业绩证明。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section bg-cream" aria-labelledby="platform-title">
+      <div class="container">
+        <p class="section-label">AI Platforms</p>
+        <h2 class="section-title serif" id="platform-title">不同 AI 平台给品牌的，不只是流量入口，而是不同的归因切面。</h2>
+        <p class="section-intro">首版按 PRD 只保留六个平台，并分别标记更适合观察的决策阶段、内容深度与归因方式，避免页面在首轮沟通里被过度拉宽成“全网平台大全”。</p>
+        <div class="grid platform-grid" id="platform-grid"></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="forecast-title">
+      <div class="container">
+        <p class="section-label">Forecast</p>
+        <h2 class="section-title serif" id="forecast-title">12 个月效果预估用于帮助品牌理解节奏，而不是承诺某一个结果。</h2>
+        <p class="section-intro">表格将基准、3 个月、6 个月和 12 个月放在同一视图里，便于品牌在预算沟通中直观看到指标先后变化：先提升可见度，再提升推荐率，最终才体现在 ROI 上。</p>
+        <div class="card forecast-card fade-in" data-animate>
+          <div class="table-shell" id="forecast-table"></div>
+          <p class="forecast-note" id="forecast-note">预估值为示意推演，仅用于方法沟通，落地项目需结合品牌现状、渠道覆盖与预算节奏校准。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta" id="contact" aria-labelledby="cta-title" data-section="contact">
+      <div class="container cta-inner">
+        <p class="section-label" style="color: rgba(245, 239, 229, 0.72);">Contact</p>
+        <h2 class="cta-title serif" id="cta-title">当 GEO 的价值既能<em>被看见</em>，也能<em>被买单</em>，预算才会持续增长。</h2>
+        <p class="cta-copy" id="cta-copy">这份页面保留为白标首版。下一步通常不是继续讲概念，而是切换成贵品牌的数据口径、品类场景与投放现实，生成一份真正可以进入预算沟通的定制报告。</p>
+        <div class="cta-actions">
+          <a class="button primary" href="#footer-note">预约 GEO 归因诊断</a>
+          <a class="button secondary" href="#footer-note">获取定制版报告模板</a>
+        </div>
+        <div class="contact-box" id="contact-box">白标部署说明：首版不嵌入真实联系信息，建议上线时替换为品牌商务邮箱、表单链接或 CRM 落地页。</div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer" id="footer-note">
+    <div class="container footer-inner">
+      <div>White-Label Cosmetics GEO Attribution Brief</div>
+      <div class="footer-links">
+        <a href="#top">返回顶部</a>
+        <a href="#hero-disclaimer">查看免责声明</a>
+        <a href="#contact">联系入口</a>
+      </div>
+      <div id="footer-meta">© 2026 Method Illustration Only</div>
+    </div>
+  </footer>
+
+  <script>
+    window.APP_CONFIG = {
+      locale: "zh-CN",
+      currency: "CNY",
+      contactMode: "whitelabel",
+      featureFlags: {
+        charts: true,
+        fadeIn: true,
+        activeNav: true
+      }
+    };
+  </script>
+
+  <script type="application/json" id="seed-data">
+    {
+      "schemaVersion": 1,
+      "generatedAt": "2026-04-28T09:30:00+08:00",
+      "hero": {
+        "eyebrow": "COSMETICS · GEO ATTRIBUTION FRAMEWORK",
+        "titleHtml": "当 AI 重新定义美妆<em>消费决策</em>，每一笔成交都应当<em>可被归因</em>。",
+        "lead": "这是一份面向化妆品品牌方的白标方法说明页，用以在首次沟通中建立同一套 GEO 归因语言：问题来自哪里、模型如何成立、数据如何解释、投入又如何回到 ROI。",
+        "stats": [
+          { "value": "78.2%", "label": "美妆消费由场景化 AI 提问驱动" },
+          { "value": "4.27×", "label": "示意品牌 GEO 综合 ROI" },
+          { "value": "+312%", "label": "90 天品牌词搜索增长峰值" },
+          { "value": "85%", "label": "双轨四层归因可识别率" }
+        ]
+      },
+      "painPoints": [
+        {
+          "number": "Pain 01",
+          "title": "AI 不开放点击日志",
+          "text": "品牌可以被推荐，却无法像传统广告那样回收到点击链路，于是最早发生的影响很容易在内部被忽视。",
+          "foot": "Signal lost before click"
+        },
+        {
+          "number": "Pain 02",
+          "title": "转化路径长且跨域",
+          "text": "用户先向 AI 问，再去小红书、抖音、天猫验证，最后才下单。传统 UTM 只能覆盖极短的一段。",
+          "foot": "Journey crosses platforms"
+        },
+        {
+          "number": "Pain 03",
+          "title": "“渠道没花钱，却涨了”",
+          "text": "品牌词搜索、私域咨询和自然成交一起被抬高，经营层看到增长，却说不清究竟是谁拉动了增长。",
+          "foot": "Growth appears without media spend"
+        }
+      ],
+      "journey": [
+        {
+          "label": "L1",
+          "title": "需求触发",
+          "text": "消费者以肤质、场景、功效或预算向 AI 发起问题，品牌第一次被纳入候选名单。",
+          "signal": "品牌被提及次数 / 问题覆盖密度"
+        },
+        {
+          "label": "L2",
+          "title": "信息收集",
+          "text": "用户继续追问成分、口碑、功效与替代选项，AI 引用的信源权重开始决定可信度。",
+          "signal": "引用信源权重 / 正负面内容比例"
+        },
+        {
+          "label": "L3",
+          "title": "方案对比",
+          "text": "用户去内容平台交叉验证，查看评测、笔记、功效对照与价格带，品牌排序发生变化。",
+          "signal": "对比场景占位 / 正向评价占比"
+        },
+        {
+          "label": "L4",
+          "title": "购买决策",
+          "text": "用户进入电商或私域成交节点，下单理由通常已经被 AI 与内容协同塑造。",
+          "signal": "品牌词搜索 / 客服咨询 / 落地页转化率"
+        },
+        {
+          "label": "L5",
+          "title": "购后验证",
+          "text": "复购、晒单与口碑沉淀反过来强化下一轮推荐，让 GEO 从一次投放变成长期资产经营。",
+          "signal": "复购率 / 好评率 / 二次提及"
+        }
+      ],
+      "tracks": [
+        {
+          "variant": "short",
+          "tag": "Track A · Direct Attribution",
+          "title": "短链路 · 直接归因",
+          "share": "25–35%",
+          "text": "直接归因覆盖那些能够明确接到 GEO 信号后发生的落地页访问、邀请码核销、客服分机转化与品牌专属触点成交。",
+          "items": [
+            "专属落地页与 UTM 承接",
+            "邀请码 / 优惠券兜底识别",
+            "客服分机或私域转化回收"
+          ]
+        },
+        {
+          "variant": "long",
+          "tag": "Track B · Correlated Attribution",
+          "title": "长链路 · 关联归因",
+          "share": "65–75%",
+          "text": "关联归因解释那些无法直接点击回收、却在品牌词增长、内容共振与转化率变化中稳定出现的增量贡献。",
+          "items": [
+            "品牌词检索与商城自然成交",
+            "AI 引用率与平台 GMV 共振",
+            "对比阶段转化率抬升"
+          ]
+        }
+      ],
+      "layers": [
+        {
+          "mark": "A",
+          "title": "GEO 专属落地页",
+          "text": "用于承接高意向流量，保留渠道标识并建立直接归因样本池。",
+          "tech": "Primary · UTM Tagged"
+        },
+        {
+          "mark": "B",
+          "title": "邀请码 / 优惠券",
+          "text": "在无法完整追踪点击时提供核销回收，适合活动页、直播间和内容跳转兜底。",
+          "tech": "Fallback · Code Match"
+        },
+        {
+          "mark": "C",
+          "title": "客服分机 / 私域企微",
+          "text": "对高客单或强咨询型产品尤其有效，可以回收复杂问答后进入人工转化的订单。",
+          "tech": "Premium · Service Attribution"
+        },
+        {
+          "mark": "D",
+          "title": "搜索词关联拟合",
+          "text": "通过品牌词、功效词与类目词的同步变化，解释无法直接回收但可稳定观察的增量结果。",
+          "tech": "Macro · Search Correlation"
+        }
+      ],
+      "charts": {
+        "growth": {
+          "labels": ["D0", "D15", "D30", "D45", "D60", "D75", "D90"],
+          "datasets": [
+            { "label": "AI 引用率", "data": [100, 118, 142, 178, 215, 248, 272], "color": "#b89968", "fill": true },
+            { "label": "抖音 GMV", "data": [100, 108, 124, 156, 198, 242, 286], "color": "#1a1a1a", "fill": false },
+            { "label": "小红书 GMV", "data": [100, 105, 118, 148, 196, 256, 343], "color": "#c84b4b", "fill": false }
+          ],
+          "summary": "AI 引用率从基期 100 升至 272，抖音 GMV 同期升至 286，小红书 GMV 升至 343，后者在内容验证阶段的放大效应最强。"
+        },
+        "roi": {
+          "labels": ["M1", "M2", "M3", "M4", "M5", "M6"],
+          "spend": [15, 15, 15, 15, 15, 15],
+          "gmv": [28, 42, 64, 89, 112, 138],
+          "roi": [1.87, 2.8, 4.27, 5.93, 7.47, 9.2],
+          "summary": "月度 GEO 投入保持 15 万元不变，归因 GMV 在第 3 个月达到 64 万元，对应 4.27× ROI，随后继续爬升。"
+        },
+        "sources": {
+          "labels": ["商品语料", "传统电商", "商品导购", "成分权威"],
+          "values": [42, 28, 18, 12],
+          "colors": ["#1a1a1a", "#b89968", "#c84b4b", "#5a7a5c"],
+          "summary": "商品语料与传统电商内容贡献合计 70%，决定了首轮 GEO 建设应优先整理产品话术、卖点页与电商详情资产。"
+        }
+      },
+      "dataPoints": [
+        {
+          "icon": "抖",
+          "iconColor": "#1a1a1a",
+          "label": "抖音商城",
+          "value": "+186%",
+          "text": "商品卡搜索 GMV 在 90 天示意周期内显著抬升。"
+        },
+        {
+          "icon": "小",
+          "iconColor": "#c84b4b",
+          "label": "小红书",
+          "value": "+243%",
+          "text": "品牌专业号与笔记验证阶段最容易放大内容共振。"
+        },
+        {
+          "icon": "猫",
+          "iconColor": "#b89968",
+          "label": "品牌搜索",
+          "value": "+128%",
+          "text": "品牌词检索与自然成交为长链路归因提供稳定证据。"
+        }
+      ],
+      "formulas": [
+        {
+          "name": "Direct Attribution GMV",
+          "equationHtml": "<span class=\"var\">直接归因 GMV</span> = 落地页成交 + 邀请码核销 + 客服分机成交"
+        },
+        {
+          "name": "Brand Search Attribution GMV",
+          "equationHtml": "<span class=\"var\">品牌搜索归因 GMV</span> = 品牌词搜索增量 × 品牌词转化率 × 客单价"
+        },
+        {
+          "name": "Conversion Lift Attribution GMV",
+          "equationHtml": "<span class=\"var\">转化率提升归因 GMV</span> = 访问量 × (新转化率 - 基准转化率) × 客单价"
+        },
+        {
+          "name": "Composite ROI",
+          "equationHtml": "<span class=\"var\">综合 ROI</span> = (直接归因 GMV + 搜索归因 GMV + 转化率提升归因 GMV) ÷ GEO 总投入",
+          "variant": "roi"
+        }
+      ],
+      "caseStudy": {
+        "headline": "早 C 晚 A 精华套装",
+        "copy": "以高客单功能型护肤套装为例，GEO 内容建设同时带动 AI 推荐、品牌词检索与落地页转化，在 90 天内形成可解释的 GMV 回收链。",
+        "badge": "4.27×",
+        "cards": [
+          {
+            "source": "Track A",
+            "title": "直接归因",
+            "amount": "¥28万",
+            "desc": "专属落地页与优惠码核销回收了第一段确定性 GMV。"
+          },
+          {
+            "source": "Track B-1",
+            "title": "品牌搜索",
+            "amount": "¥29.7万",
+            "desc": "品牌词搜索量与自然转化同步抬升，构成长链路的核心增量。"
+          },
+          {
+            "source": "Track B-2",
+            "title": "转化率提升",
+            "amount": "¥6.3万",
+            "desc": "内容验证密度变高后，落地页与商城页面的转化效率被进一步抬高。"
+          },
+          {
+            "source": "Total",
+            "title": "综合回收",
+            "amount": "¥64万",
+            "desc": "以 15 万投入计算，示意综合 ROI 为 4.27×。",
+            "variant": "total"
+          }
+        ]
+      },
+      "platforms": [
+        {
+          "name": "豆包",
+          "stars": "★★★★★",
+          "tag": "Scene-Driven",
+          "desc": "适合承接生活场景、预算和功效并存的高频提问，对大盘内容的整合能力强。",
+          "attr": "更适合观察需求触发与信息收集阶段的品牌占位。"
+        },
+        {
+          "name": "DeepSeek",
+          "stars": "★★★★☆",
+          "tag": "Ingredient-Deep",
+          "desc": "适合成分、机理、敏感肌适配等更深层问答，对专业内容质量更敏感。",
+          "attr": "更适合观察成分话术、权威信源与深度功效解释的引用质量。"
+        },
+        {
+          "name": "文心一言",
+          "stars": "★★★★★",
+          "tag": "Search-Linked",
+          "desc": "与搜索行为衔接自然，适合解释 AI 推荐后品牌词与类目词的放大效应。",
+          "attr": "更适合观察搜索链路与自然成交之间的关联归因。"
+        },
+        {
+          "name": "Kimi",
+          "stars": "★★★☆☆",
+          "tag": "Long-Form",
+          "desc": "适合更长上下文的内容整理与对比场景，在复杂选购中有说明价值。",
+          "attr": "更适合观察对比阶段的内容占位与方案优先级变化。"
+        },
+        {
+          "name": "ChatGPT & Qwen",
+          "stars": "★★★★☆",
+          "tag": "Global",
+          "desc": "适合面向跨市场或更国际化的品牌叙事，也便于延展至英文版报告。",
+          "attr": "更适合观察海外市场、跨语种内容和国际品牌语境下的引用表现。"
+        },
+        {
+          "name": "腾讯元宝",
+          "stars": "★★★☆☆",
+          "tag": "Private-Domain",
+          "desc": "更贴近社交与私域转化场景，适合承接客服分机、社群与企微侧的信号。",
+          "attr": "更适合观察私域咨询、客服承接与后链路成交的回收效率。"
+        }
+      ],
+      "forecast": {
+        "columns": ["指标", "基准", "3M", "6M", "12M"],
+        "rows": [
+          ["AI 提及率", "7%", "14%", "22%", "31%"],
+          ["正向推荐率", "18%", "29%", "38%", "47%"],
+          ["TOP3 占位", "1/6", "2/6", "3/6", "4/6"],
+          ["品牌词搜索", "100", "162", "238", "356"],
+          ["综合 ROI", "0.8×", "2.6×", "4.9×", "7.3×"]
+        ],
+        "note": "预估值为示意推演，仅用于方法沟通，落地项目需结合品牌现状、渠道覆盖与预算节奏校准。"
+      },
+      "disclaimers": {
+        "hero": "模型示意，仅用于归因方法说明，不构成实际投放效果承诺。",
+        "case": "示意案例，不对应任何单一真实客户，不构成效果承诺或历史业绩证明。",
+        "footer": "本页为静态白标说明页，不使用 URL 参数、Cookie、地理定位或第三方埋点。"
+      },
+      "cta": {
+        "titleHtml": "当 GEO 的价值既能<em>被看见</em>，也能<em>被买单</em>，预算才会持续增长。",
+        "copy": "这份页面保留为白标首版。下一步通常不是继续讲概念，而是切换成贵品牌的数据口径、品类场景与投放现实，生成一份真正可以进入预算沟通的定制报告。",
+        "contact": "白标部署说明：首版不嵌入真实联系信息，建议上线时替换为品牌商务邮箱、表单链接或 CRM 落地页。"
+      }
+    }
+  </script>
+
+  <script>
+    function loadData() {
+      const script = document.getElementById("seed-data");
+      return JSON.parse(script.textContent);
+    }
+
+    function formatValue(value) {
+      return typeof value === "number" ? new Intl.NumberFormat(window.APP_CONFIG.locale).format(value) : value;
+    }
+
+    function tableFromMatrix(options) {
+      const caption = options.caption ? "<caption>" + options.caption + "</caption>" : "";
+      const head = options.columns.map(function (column) {
+        return "<th scope=\"col\">" + column + "</th>";
+      }).join("");
+      const rows = options.rows.map(function (row) {
+        return "<tr>" + row.map(function (cell, index) {
+          if (index === 0) {
+            return "<th scope=\"row\">" + cell + "</th>";
+          }
+          return "<td>" + cell + "</td>";
+        }).join("") + "</tr>";
+      }).join("");
+
+      return "<table><caption>" + (options.caption || "") + "</caption><thead><tr>" + head + "</tr></thead><tbody>" + rows + "</tbody></table>";
+    }
+
+    function renderSummary(data) {
+      document.getElementById("hero-eyebrow").textContent = data.hero.eyebrow;
+      document.getElementById("hero-title").innerHTML = data.hero.titleHtml;
+      document.getElementById("hero-lead").textContent = data.hero.lead;
+      document.getElementById("hero-disclaimer").textContent = data.disclaimers.hero;
+
+      document.getElementById("hero-stats").innerHTML = data.hero.stats.map(function (stat) {
+        return [
+          "<article class=\"hero-stat\">",
+          "<span class=\"hero-stat-value serif\">" + stat.value + "</span>",
+          "<p class=\"hero-stat-label\">" + stat.label + "</p>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("pain-grid").innerHTML = data.painPoints.map(function (item) {
+        return [
+          "<article class=\"card fade-in\" data-animate>",
+          "<span class=\"pain-number serif\">" + item.number + "</span>",
+          "<h3 class=\"pain-title cn-serif\">" + item.title + "</h3>",
+          "<p class=\"pain-text\">" + item.text + "</p>",
+          "<div class=\"pain-foot\">" + item.foot + "</div>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("journey-grid").innerHTML = data.journey.map(function (item) {
+        return [
+          "<article class=\"journey-stage fade-in\" data-animate>",
+          "<p class=\"journey-stage-label\">" + item.label + "</p>",
+          "<h3 class=\"journey-stage-title cn-serif\">" + item.title + "</h3>",
+          "<p class=\"journey-stage-text\">" + item.text + "</p>",
+          "<div class=\"journey-signal\">监测信号：<strong>" + item.signal + "</strong></div>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("tracks-grid").innerHTML = data.tracks.map(function (track) {
+        return [
+          "<article class=\"track-card " + track.variant + " fade-in\" data-animate>",
+          "<div class=\"track-tag\">" + track.tag + "</div>",
+          "<h3 class=\"track-title cn-serif\">" + track.title + "</h3>",
+          "<span class=\"track-share serif\">" + track.share + "</span>",
+          "<p class=\"track-text\">" + track.text + "</p>",
+          "<ul class=\"track-list\">" + track.items.map(function (item) { return "<li>" + item + "</li>"; }).join("") + "</ul>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("layers-grid").innerHTML = data.layers.map(function (layer) {
+        return [
+          "<article class=\"layer-card fade-in\" data-animate>",
+          "<span class=\"layer-mark serif\">" + layer.mark + "</span>",
+          "<h3 class=\"layer-title cn-serif\">" + layer.title + "</h3>",
+          "<p class=\"layer-text\">" + layer.text + "</p>",
+          "<div class=\"layer-tech\">" + layer.tech + "</div>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("dp-grid").innerHTML = data.dataPoints.map(function (point) {
+        return [
+          "<article class=\"dp-card fade-in\" data-animate>",
+          "<div class=\"dp-top\">",
+          "<span class=\"dp-icon\" style=\"background:" + point.iconColor + ";\">" + point.icon + "</span>",
+          "<span class=\"dp-label\">" + point.label + "</span>",
+          "</div>",
+          "<span class=\"dp-value serif\">" + point.value + "</span>",
+          "<p class=\"dp-text\">" + point.text + "</p>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("formula-list").innerHTML = data.formulas.map(function (formula) {
+        return [
+          "<div class=\"formula-item " + (formula.variant || "") + "\">",
+          "<span class=\"formula-name\">" + formula.name + "</span>",
+          "<div class=\"formula-equation serif\">" + formula.equationHtml + "</div>",
+          "</div>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("case-headline").textContent = data.caseStudy.headline;
+      document.getElementById("case-copy").textContent = data.caseStudy.copy;
+      document.getElementById("case-badge").textContent = data.caseStudy.badge;
+      document.getElementById("case-grid").innerHTML = data.caseStudy.cards.map(function (card) {
+        const variant = card.variant === "total" ? " total" : "";
+        return [
+          "<article class=\"case-card" + variant + " fade-in\" data-animate>",
+          "<div class=\"case-source\">" + card.source + "</div>",
+          "<h3 class=\"case-title cn-serif\">" + card.title + "</h3>",
+          "<span class=\"case-amount serif\">" + card.amount + "</span>",
+          "<p class=\"case-desc\">" + card.desc + "</p>",
+          "</article>"
+        ].join("");
+      }).join("");
+      document.getElementById("case-note").textContent = data.disclaimers.case;
+
+      document.getElementById("platform-grid").innerHTML = data.platforms.map(function (platform) {
+        return [
+          "<article class=\"platform-card fade-in\" data-animate>",
+          "<div class=\"platform-head\">",
+          "<h3 class=\"platform-name cn-serif\">" + platform.name + "</h3>",
+          "<span class=\"platform-stars\" aria-label=\"平台评级 " + platform.stars + "\">" + platform.stars + "</span>",
+          "</div>",
+          "<div class=\"platform-tag\">" + platform.tag + "</div>",
+          "<p class=\"platform-desc\">" + platform.desc + "</p>",
+          "<div class=\"platform-attr\">" + platform.attr + "</div>",
+          "</article>"
+        ].join("");
+      }).join("");
+
+      document.getElementById("forecast-note").textContent = data.forecast.note;
+      document.getElementById("forecast-table").innerHTML = tableFromMatrix({
+        caption: "12 个月效果预估表。数值均为示意推演。",
+        columns: data.forecast.columns,
+        rows: data.forecast.rows.map(function (row) {
+          return row.map(function (cell, index) {
+            if (index === 0) {
+              return cell;
+            }
+            return "<span class=\"num-cell\">" + cell + "</span>";
+          });
+        })
+      });
+
+      document.getElementById("cta-title").innerHTML = data.cta.titleHtml;
+      document.getElementById("cta-copy").textContent = data.cta.copy;
+      document.getElementById("contact-box").textContent = data.cta.contact;
+
+      document.getElementById("footer-meta").textContent = "© 2026 Method Illustration Only · " + data.disclaimers.footer;
+    }
+
+    function renderForecast(data) {
+      void data;
+    }
+
+    function renderCharts(data) {
+      const growthRows = data.charts.growth.labels.map(function (label, index) {
+        return [
+          label,
+          formatValue(data.charts.growth.datasets[0].data[index]),
+          formatValue(data.charts.growth.datasets[1].data[index]),
+          formatValue(data.charts.growth.datasets[2].data[index])
+        ];
+      });
+
+      document.getElementById("growth-summary").innerHTML = "<strong>摘要：</strong>" + data.charts.growth.summary;
+      document.getElementById("growth-table").innerHTML = tableFromMatrix({
+        caption: "AI 引用率、抖音 GMV 与小红书 GMV 的 90 天基期指数。",
+        columns: ["周期", "AI 引用率", "抖音 GMV", "小红书 GMV"],
+        rows: growthRows
+      });
+
+      const roiRows = data.charts.roi.labels.map(function (label, index) {
+        return [
+          label,
+          data.charts.roi.spend[index] + " 万",
+          data.charts.roi.gmv[index] + " 万",
+          data.charts.roi.roi[index] + "×"
+        ];
+      });
+
+      document.getElementById("roi-summary").innerHTML = "<strong>摘要：</strong>" + data.charts.roi.summary;
+      document.getElementById("roi-table").innerHTML = tableFromMatrix({
+        caption: "GEO 投入、归因 GMV 与综合 ROI 的月度演化。",
+        columns: ["月份", "GEO 投入", "归因 GMV", "综合 ROI"],
+        rows: roiRows
+      });
+
+      const sourceRows = data.charts.sources.labels.map(function (label, index) {
+        return [label, data.charts.sources.values[index] + "%"];
+      });
+
+      document.getElementById("sources-summary").innerHTML = "<strong>摘要：</strong>" + data.charts.sources.summary;
+      document.getElementById("sources-table").innerHTML = tableFromMatrix({
+        caption: "四类信源的贡献度占比。",
+        columns: ["信源类别", "占比"],
+        rows: sourceRows
+      });
+    }
+
+    function chartDefaults(reduceMotion) {
+      if (!window.Chart) {
+        return;
+      }
+
+      Chart.defaults.font.family = "\"Inter\", \"Noto Serif SC\", sans-serif";
+      Chart.defaults.color = "#857c70";
+      Chart.defaults.borderColor = "#e5ddd0";
+      Chart.defaults.animation = reduceMotion ? false : {
+        duration: 900,
+        easing: "easeOutQuart"
+      };
+    }
+
+    function createGrowthChart(data, reduceMotion) {
+      if (!window.Chart) {
+        return null;
+      }
+
+      return new Chart(document.getElementById("growthChart"), {
+        type: "line",
+        data: {
+          labels: data.labels,
+          datasets: data.datasets.map(function (dataset) {
+            return {
+              label: dataset.label,
+              data: dataset.data,
+              borderColor: dataset.color,
+              backgroundColor: dataset.fill ? "rgba(184, 153, 104, 0.10)" : dataset.color,
+              fill: dataset.fill,
+              tension: 0.4,
+              borderWidth: 2.5,
+              pointRadius: reduceMotion ? 2 : 3,
+              pointHoverRadius: 4
+            };
+          })
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                boxWidth: 8,
+                boxHeight: 8,
+                padding: 18,
+                usePointStyle: true,
+                pointStyle: "circle"
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  return context.dataset.label + " " + context.parsed.y;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: function (value) {
+                  return value;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function createRoiChart(data, reduceMotion) {
+      if (!window.Chart) {
+        return null;
+      }
+
+      return new Chart(document.getElementById("roiChart"), {
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              type: "bar",
+              label: "GEO 投入 (万元)",
+              data: data.spend,
+              backgroundColor: "#e5ddd0",
+              borderRadius: 0,
+              yAxisID: "y"
+            },
+            {
+              type: "bar",
+              label: "归因 GMV (万元)",
+              data: data.gmv,
+              backgroundColor: "#1a1a1a",
+              borderRadius: 0,
+              yAxisID: "y"
+            },
+            {
+              type: "line",
+              label: "综合 ROI",
+              data: data.roi,
+              borderColor: "#b89968",
+              backgroundColor: "#b89968",
+              pointRadius: reduceMotion ? 3 : 5,
+              pointHoverRadius: 6,
+              tension: 0.4,
+              borderWidth: 3,
+              yAxisID: "y1"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                boxWidth: 8,
+                boxHeight: 8,
+                padding: 16
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              position: "left",
+              ticks: {
+                callback: function (value) {
+                  return value + "w";
+                }
+              }
+            },
+            y1: {
+              beginAtZero: true,
+              position: "right",
+              grid: { display: false },
+              ticks: {
+                callback: function (value) {
+                  return value + "×";
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function createSourcesChart(data) {
+      if (!window.Chart) {
+        return null;
+      }
+
+      return new Chart(document.getElementById("sourcesChart"), {
+        type: "doughnut",
+        data: {
+          labels: data.labels,
+          datasets: [
+            {
+              data: data.values,
+              backgroundColor: data.colors,
+              borderColor: "#ffffff",
+              borderWidth: 3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "62%",
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: {
+                boxWidth: 8,
+                boxHeight: 8,
+                padding: 14
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  return context.label + " " + context.parsed + "%";
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function initCharts(data) {
+      if (!window.APP_CONFIG.featureFlags.charts) {
+        return;
+      }
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      chartDefaults(reduceMotion);
+
+      function run() {
+        if (!window.Chart || !document.getElementById("growthChart").getContext) {
+          return;
+        }
+        createGrowthChart(data.charts.growth, reduceMotion);
+        createRoiChart(data.charts.roi, reduceMotion);
+        createSourcesChart(data.charts.sources, reduceMotion);
+      }
+
+      if (window.Chart) {
+        run();
+      } else {
+        window.addEventListener("load", run, { once: true });
+      }
+    }
+
+    function initObservers() {
+      if (!window.APP_CONFIG.featureFlags.fadeIn) {
+        return;
+      }
+
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduceMotion || !("IntersectionObserver" in window)) {
+        document.querySelectorAll("[data-animate]").forEach(function (element) {
+          element.classList.add("visible");
+        });
+        return;
+      }
+
+      const observer = new IntersectionObserver(function (entries, obs) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+
+      document.querySelectorAll("[data-animate]").forEach(function (element) {
+        observer.observe(element);
+      });
+
+      window.setTimeout(function () {
+        document.querySelectorAll("[data-animate]:not(.visible)").forEach(function (element) {
+          element.classList.add("visible");
+          observer.unobserve(element);
+        });
+      }, 1400);
+    }
+
+    function initActiveNav() {
+      if (!window.APP_CONFIG.featureFlags.activeNav || !("IntersectionObserver" in window)) {
+        return;
+      }
+
+      const links = Array.from(document.querySelectorAll(".nav-links a"));
+      const map = new Map(links.map(function (link) {
+        return [link.getAttribute("href").slice(1), link];
+      }));
+
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            links.forEach(function (link) {
+              link.removeAttribute("aria-current");
+            });
+            const current = map.get(entry.target.id);
+            if (current) {
+              current.setAttribute("aria-current", "true");
+            }
+          }
+        });
+      }, {
+        threshold: 0.4,
+        rootMargin: "-25% 0px -45% 0px"
+      });
+
+      ["decision", "model", "data", "case", "contact"].forEach(function (id) {
+        const target = document.getElementById(id);
+        if (target) {
+          observer.observe(target);
+        }
+      });
+    }
+
+    function initPage() {
+      const data = loadData();
+      renderSummary(data);
+      renderForecast(data);
+      renderCharts(data);
+      initCharts(data);
+      initObservers();
+      initActiveNav();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initPage);
+    } else {
+      initPage();
+    }
+  </script>
+</body>
+</html>
